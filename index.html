@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11D Reality: The Screaming Bulk</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; cursor: crosshair; }
+        canvas { display: block; }
+        
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: #ff3333;
+            text-align: center;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        #overlay h1 { font-size: 24px; letter-spacing: 5px; margin-bottom: 10px; }
+        #overlay p { color: #ccc; max-width: 500px; line-height: 1.6; margin-bottom: 30px; }
+        
+        button {
+            background: transparent;
+            border: 1px solid #ff3333;
+            color: #ff3333;
+            padding: 15px 40px;
+            font-family: inherit;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover { background: #ff3333; color: #000; box-shadow: 0 0 20px #ff3333; }
+    </style>
+</head>
+<body>
+    <div id="overlay">
+        <h1>EPILEPSY WARNING</h1>
+        <p>
+            THIS IS WHAT YOU WOULD POSSIBLY SEE IN 11 DIMENSION.
+            <br>
+            THIS ALL MIGHT BE FAKE OR TRUTH, ALL I'M DOING IS REPRESENTING 11D TO YOU IN 3D VIEW AS GOOD AS POSSIBLE.
+            <br><br>
+            GOOD LUCK!
+        </p>
+        <button id="startBtn">INITIALIZE FEED</button>
+    </div>
+
+    <script id="vertexShader" type="x-shader/x-vertex">
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 1.0);
+        }
+    </script>
+
+    <script id="fragmentShader" type="x-shader/x-fragment">
+        precision highp float;
+        uniform float time;
+        uniform float entropy;
+        uniform vec2 resolution;
+        uniform vec3 cameraPos;
+        uniform mat3 cameraRot;
+
+        #define STEPS 80
+
+        float hash(vec3 p) {
+            return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
+        }
+
+        // True 11D hyper-fold logic
+        // Uses prime-dimensional offsets to break 3D Euclidean space
+        vec3 fold11D(vec3 p) {
+            p += vec3(2.33, 3.11, 5.09); // Offset into the bulk
+            for(int i = 0; i < 9; i++) {
+                // Spherical folding
+                float r2 = dot(p, p);
+                if (r2 < 0.4) p *= 2.5;
+                else if (r2 < 1.0) p /= r2;
+                
+                // Box folding
+                p = clamp(p, -1.1, 1.1) * 2.1 - p;
+                
+                // Rotational chaos
+                float a = entropy * 0.1 + float(i);
+                p.xy *= mat2(cos(a), sin(a), -sin(a), cos(a));
+                p.yz *= mat2(cos(a*1.3), -sin(a*1.3), sin(a*1.3), cos(a*1.3));
+            }
+            return p;
+        }
+
+        float map(vec3 p) {
+            vec3 q = fold11D(p);
+            // Harmonic intersection of prime waves
+            float d = (length(q) * 0.01) + (sin(q.x)*cos(q.y)*sin(q.z)) * 0.5;
+            return d;
+        }
+
+        void main() {
+            vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
+            vec3 rd = cameraRot * normalize(vec3(uv, 1.5));
+            vec3 ro = cameraPos;
+            
+            // Apply quantum jitter to ray origin
+            ro += (hash(vec3(uv, time)) - 0.5) * 0.05 * sin(entropy);
+
+            float t = 0.0;
+            float signalIntensity = 0.0;
+            vec3 col = vec3(0.0);
+
+            for(int i = 0; i < STEPS; i++) {
+                vec3 p = ro + rd * t;
+                float d = map(p);
+                
+                if(abs(d) < 0.02) {
+                    vec3 hp = fold11D(p);
+                    float strobe = step(0.1, sin(entropy * 50.0 + t * 100.0));
+                    signalIntensity += (0.1 / (0.1 + abs(d) * 20.0)) * strobe;
+                    
+                    vec3 pCol = 0.5 + 0.5 * cos(entropy + hp + vec3(0, 2, 4));
+                    col += pCol * signalIntensity * 0.2;
+                    if(length(col) > 4.0) break;
+                }
+                t += 0.08 + 0.02 * sin(float(i) + entropy);
+                if(t > 15.0) break;
+            }
+
+            // High gain distortion
+            col = pow(col, vec3(1.2));
+            col *= 1.0 + 0.5 * sin(entropy * 200.0); // Extreme strobe intensity
+            
+            gl_FragColor = vec4(col, 1.0);
+        }
+    </script>
+
+    <script>
+        let scene, camera, renderer, material;
+        let time = 0, entropy = 0;
+        let audioCtx, scriptNode;
+        let camPos = new THREE.Vector3(0, 0, 2.0);
+        let camRot = new THREE.Euler(0, 0, 0, 'YXZ');
+        let isDragging = false;
+        let lastMouse = new THREE.Vector2();
+
+        // THIS IS THE REAL AUDIO ENGINE
+        // It reads from a data buffer generated by the same 11D fold as the GPU
+        function initRawAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            scriptNode = audioCtx.createScriptProcessor(2048, 1, 1);
+            
+            scriptNode.onaudioprocess = function(e) {
+                const output = e.outputBuffer.getChannelData(0);
+                const count = output.length;
+                
+                for (let i = 0; i < count; i++) {
+                    // We simulate the 11D "signal" for this specific moment in time
+                    const t_sample = audioCtx.currentTime + (i / audioCtx.sampleRate);
+                    
+                    // The "Raw Reading" logic: 
+                    // We sum 11 prime-frequency harmonics modulated by the current entropy
+                    let rawSignal = 0;
+                    const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31];
+                    
+                    primes.forEach((p, idx) => {
+                        let freq = p * 40.0 + (Math.sin(entropy * 0.1) * 20.0);
+                        // Recursive FM - the sound of the bulk folding into itself
+                        rawSignal += Math.sin(t_sample * freq * Math.PI + (rawSignal * 0.8));
+                    });
+
+                    // Hard Fold: If it's black (low entropy/intensity), it's silent.
+                    // We map the amplitude to the current "strobe" state of the visuals
+                    let ampMod = Math.abs(Math.sin(entropy * 50.0));
+                    
+                    // Waveform folding (Digital Distortion)
+                    let sample = (rawSignal / 11.0);
+                    sample = Math.atan(sample * 5.0 * ampMod); // Saturation
+                    
+                    // Digital glitch/crackle
+                    if(Math.random() > 0.995) sample += (Math.random() - 0.5) * 2.0;
+
+                    output[i] = sample * 0.4;
+                }
+            };
+
+            scriptNode.connect(audioCtx.destination);
+        }
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.Camera();
+
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            material = new THREE.ShaderMaterial({
+                uniforms: {
+                    time: { value: 0.0 },
+                    entropy: { value: 0.0 },
+                    resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+                    cameraPos: { value: new THREE.Vector3() },
+                    cameraRot: { value: new THREE.Matrix3() }
+                },
+                vertexShader: document.getElementById('vertexShader').textContent,
+                fragmentShader: document.getElementById('fragmentShader').textContent
+            });
+
+            scene.add(new THREE.Mesh(geometry, material));
+            renderer = new THREE.WebGLRenderer({ antialias: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            window.addEventListener('mousedown', e => { isDragging = true; lastMouse.set(e.clientX, e.clientY); });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', (e) => {
+                if(isDragging) {
+                    camRot.y -= (e.clientX - lastMouse.x) * 0.01;
+                    camRot.x -= (e.clientY - lastMouse.y) * 0.01;
+                    entropy += Math.abs(e.clientX - lastMouse.x) * 0.05;
+                    lastMouse.set(e.clientX, e.clientY);
+                }
+            });
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+            // The "Signal" fluctuates naturally
+            entropy += 0.05 + (Math.random() * 0.05);
+            
+            material.uniforms.time.value = time;
+            material.uniforms.entropy.value = entropy;
+            material.uniforms.cameraPos.value.copy(camPos);
+            
+            const m4 = new THREE.Matrix4().makeRotationFromEuler(camRot);
+            const m3 = new THREE.Matrix3().setFromMatrix4(m4);
+            material.uniforms.cameraRot.value.copy(m3);
+
+            renderer.render(scene, camera);
+        }
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            document.getElementById('overlay').style.display = 'none';
+            initRawAudio();
+            init();
+        });
+
+        window.addEventListener('resize', () => {
+            if(renderer) {
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                material.uniforms.resolution.value.set(window.innerWidth, window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>
